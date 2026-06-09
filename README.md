@@ -2,7 +2,7 @@
 
 A Claude Code plugin that adds automatic Right-to-Left (RTL) text direction support for Hebrew, Arabic, Persian, and other RTL languages.
 
-Works across **Claude Desktop App (macOS)**, **VS Code**, **Cursor**, **Windsurf**, **Antigravity IDE**, and other VS Code-based editors.
+Works on **macOS**, **Windows**, and **Linux** across **VS Code**, **Cursor**, **Windsurf**, **Antigravity IDE**, and **Claude Desktop App** (macOS).
 
 ## What It Does
 
@@ -13,13 +13,24 @@ Works across **Claude Desktop App (macOS)**, **VS Code**, **Cursor**, **Windsurf
 - **Input box detection** switches direction as you type based on the first character
 - **Injects session context** so the AI model also formats its RTL responses correctly (paragraph flow, list formatting, headers)
 
+## Platform Support
+
+| Feature | macOS | Windows | Linux |
+|---------|:-----:|:-------:|:-----:|
+| VS Code / Cursor / IDE injection | Yes | Yes | Yes |
+| Claude Desktop asar injection | Yes | No* | No |
+| CDP runtime injection (`/rtl launch`) | Yes | No | No |
+| Session context (model RTL awareness) | Yes | Yes | Yes |
+
+\* Windows Desktop asar injection requires hash-patching `claude.exe`, which is beyond the scope of this plugin. Use [shraga100/claude-desktop-rtl-patch](https://github.com/shraga100/claude-desktop-rtl-patch) for Windows Desktop RTL support.
+
 ## How It Works
 
-The plugin uses two injection strategies depending on the environment:
+The plugin uses a cross-platform Node.js hook that runs on every `SessionStart`:
 
-### VS Code / Cursor / IDE Extensions
+### VS Code / Cursor / IDE Extensions (all platforms)
 
-On `SessionStart`, the hook script finds all installed Claude Code extensions (`anthropic.claude-code-*`) across supported IDEs and appends the RTL webview script (`rtl-webview.js`) to the extension's `webview/index.js`. A backup of the original file is created automatically.
+The hook finds all installed Claude Code extensions (`anthropic.claude-code-*`) across supported IDEs and appends the RTL webview script (`rtl-webview.js`) to the extension's `webview/index.js`. A backup of the original file is created automatically.
 
 **Supported IDEs:**
 - VS Code (`~/.vscode/extensions`)
@@ -28,7 +39,9 @@ On `SessionStart`, the hook script finds all installed Claude Code extensions (`
 - Windsurf (`~/.windsurf/extensions`)
 - Antigravity IDE (`~/.antigravity-ide/extensions`, `~/.antigravity/extensions`)
 
-### Claude Desktop App (macOS)
+On Windows, the same directories are resolved under `%USERPROFILE%`.
+
+### Claude Desktop App (macOS only)
 
 The plugin extracts the Electron `app.asar`, appends RTL injection code to the `mainView.js` preload script, and repacks the archive. This happens automatically on `SessionStart` if the injection marker isn't already present.
 
@@ -61,34 +74,35 @@ After installation, restart Claude Code. The plugin activates automatically on e
 
 ## Slash Commands
 
-| Command | Description |
-|---------|-------------|
-| `/rtl` or `/rtl status` | Check RTL injection status across all environments |
-| `/rtl launch` | Launch Claude Desktop with RTL support (CDP mode) |
-| `/rtl inject` | Inject RTL into a running Claude Desktop instance |
-| `/rtl diagnose` | Run full diagnostic across all environments |
-| `/rtl setup-dock` | Guide for creating a macOS Dock shortcut that launches Claude with RTL |
+| Command | Description | Platform |
+|---------|-------------|----------|
+| `/rtl` or `/rtl status` | Check RTL injection status across all environments | All |
+| `/rtl inject` | Manually trigger RTL injection | All |
+| `/rtl launch` | Launch Claude Desktop with RTL support (CDP mode) | macOS |
+| `/rtl diagnose` | Run full diagnostic across all environments | All |
+| `/rtl setup-dock` | Guide for creating a macOS Dock shortcut | macOS |
 
 ## File Structure
 
 ```
 .claude-plugin/
-  plugin.json          # Plugin manifest
+  plugin.json            # Plugin manifest
 
 commands/
-  rtl.md               # /rtl slash command definition
+  rtl.md                 # /rtl slash command definition
 
 hooks/
-  hooks.json           # SessionStart hook configuration
+  hooks.json             # SessionStart hook configuration
 
 hooks-handlers/
-  session-start.sh     # Main hook: injects RTL into IDE extensions and Desktop app
-  launch-claude-rtl.sh # Launches Claude Desktop with CDP debug port for runtime injection
+  session-start.mjs      # Main hook (Node.js, cross-platform): injects RTL into IDE extensions and Desktop app
+  session-start.sh       # Legacy bash hook (kept for reference)
+  launch-claude-rtl.sh   # Launches Claude Desktop with CDP debug port (macOS)
 
 scripts/
-  rtl-webview.js       # RTL script for VS Code/Cursor webview (class-based selectors)
-  rtl-desktop.js       # RTL script for Claude Desktop (generic DOM selectors)
-  rtl-cdp-inject.mjs   # CDP injector: connects via WebSocket, injects rtl-desktop.js
+  rtl-webview.js         # RTL script for VS Code/Cursor webview (class-based selectors)
+  rtl-desktop.js         # RTL script for Claude Desktop (generic DOM selectors)
+  rtl-cdp-inject.mjs     # CDP injector: connects via WebSocket, injects rtl-desktop.js (zero dependencies)
 ```
 
 ## Technical Details
@@ -128,15 +142,15 @@ No `ws`, `puppeteer`, or other npm dependencies required.
 
 ## Requirements
 
-- **macOS** (Desktop app injection uses `asar` and macOS-specific paths)
-- **Node.js** (required for `asar` extraction and CDP injection)
+- **Node.js** (v18+ recommended)
 - **Claude Code** CLI or VS Code extension
+- **macOS** for Desktop app injection (asar + CDP features)
 
 ## Credits
 
 Inspired by the RTL community around Claude Code:
 
-- [shraga100/claude-desktop-rtl-patch](https://github.com/shraga100/claude-desktop-rtl-patch) - Original CSS patch for Claude Desktop on Windows
+- [shraga100/claude-desktop-rtl-patch](https://github.com/shraga100/claude-desktop-rtl-patch) - Original RTL patch for Claude Desktop on Windows
 - [yechielby/claude-code-rtl](https://github.com/yechielby/claude-code-rtl) - Python script for VS Code RTL injection
 - [yechielby/claude-code-rtl-extension](https://github.com/yechielby/claude-code-rtl-extension) - VS Code extension for Claude Code RTL
 - [toboly/claude-desktop-rtl-patch-mac](https://github.com/toboly/claude-desktop-rtl-patch-mac) - macOS adaptation of the Desktop patch
