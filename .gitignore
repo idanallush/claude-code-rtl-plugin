@@ -1,0 +1,4 @@
+.in_use/
+.DS_Store
+*.backup
+node_modules/

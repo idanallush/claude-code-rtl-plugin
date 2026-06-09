@@ -1,0 +1,15 @@
+{
+  "description": "RTL support hook that injects RTL webview script and adds RTL-awareness context",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/hooks-handlers/session-start.sh"
+          }
+        ]
+      }
+    ]
+  }
+}

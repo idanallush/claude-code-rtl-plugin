@@ -1,0 +1,10 @@
+{
+  "name": "rtl-support",
+  "description": "RTL (Right-to-Left) support for Hebrew, Arabic, and other RTL languages in Claude Code. Auto-detects text direction and applies correct alignment to chat messages, input boxes, and UI elements while keeping code blocks LTR.",
+  "author": {
+    "name": "Idan Alush",
+    "url": "https://github.com/idanallush"
+  },
+  "version": "1.0.0",
+  "homepage": "https://github.com/idanallush/claude-code-rtl-plugin"
+}
